@@ -91,7 +91,7 @@ Writes go: **Screen → game command → domain service → repository (Supabase
 ## Getting started
 
 ```bash
-git clone https://github.com/hieu-sakai02/life-quest-base.git LifeQuest
+git clone https://github.com/saturina0611/life-quest-dev.git LifeQuest
 cd LifeQuest
 cp .env.example .env
 # For your own backend: set EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY
