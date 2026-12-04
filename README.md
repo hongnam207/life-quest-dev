@@ -107,6 +107,8 @@ API keys alone are **not** enough. A fresh project needs schema, RLS, the item c
 2. Open **SQL Editor** and run the migration files **in order**:
    - [`supabase/migrations/20261130104207_lifequest_initial_schema.sql`](supabase/migrations/20261130104207_lifequest_initial_schema.sql) — tables, indexes, RLS, grants, item seed
    - [`supabase/migrations/20261130104936_auto_confirm_email_on_signup.sql`](supabase/migrations/20261130104936_auto_confirm_email_on_signup.sql) — confirm email on signup (no SMTP)
+   - [`supabase/migrations/20261204090000_deadline_partner.sql`](supabase/migrations/20261204090000_deadline_partner.sql) — Đề 01: on-time flag, purposes, partner line cache, reminder log, metrics
+   - Optional AI Partner: `supabase functions deploy partner-reminder` and `supabase secrets set ANTHROPIC_API_KEY=...` (server-side only). Without it the app uses the static lines from the locales.
 3. **Auth (choose one):**
    - Keep the auto-confirm trigger from step 2, **or**
    - Dashboard → **Authentication** → **Providers** → **Email** → turn **Confirm email** off (and you can skip the second migration).

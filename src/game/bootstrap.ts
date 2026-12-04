@@ -8,6 +8,7 @@ import { findPlayer } from '@/data/repositories/playerRepository';
 import { listUnlockedAchievements } from '@/data/repositories/progressRepository';
 import { getSetting } from '@/data/repositories/settingsRepository';
 import { assignSystemQuests } from '@/game/commands/assignSystemQuests';
+import { loadFutureSelf } from '@/game/commands/futureSelf';
 import { loadCampaignProgress } from '@/game/commands/loadCampaignProgress';
 import { syncAdventureSkills } from '@/game/skills/syncAdventureSkills';
 import { applySavedLanguage, i18n, isAppLanguage } from '@/i18n';
@@ -59,6 +60,8 @@ async function bootstrapOnce(): Promise<void> {
   useInventoryStore.getState().setInventory(inventory, items);
   useProgressStore.getState().setUnlocked(unlockedAchievements);
   await loadCampaignProgress();
+  // Optional layer (purposes, portrait). A missing migration must not block sign-in.
+  await loadFutureSelf().catch(() => undefined);
   useSessionStore.getState().setNeedsOnboarding(false);
 }
 

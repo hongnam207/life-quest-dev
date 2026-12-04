@@ -192,3 +192,13 @@ Each battle is turn-based. The player chooses Attack, Skill, or Run. Attack deal
 - Completing a quest that is not active
 - A quest with a blank title, an impossible due date, a parent that is not an open main quest, or a nested main quest
 - Completing a quest that is not active, repeating a completion, or completing a main quest while a required sub quest is open
+
+## Deadlines, the Tower and the partner
+
+A due date means 23:59 on that day, on the device clock. Status: `overdue` after that moment, `urgent` under 6 hours left, `soon` up to 24 hours, otherwise none.
+
+Completing a quest with a due date stores `recorded_due_on` and `on_time` on the completion row, in the same insert. A late completion keeps the full experience and gold. A quest without a due date has `on_time = null` and is not counted. Tower floor = number of completions with `on_time = true`. It is derived from history, never stored.
+
+A player has up to 3 purposes (name up to 40 characters, no duplicates). A quest has none or one. Removing a purpose returns its quests to none.
+
+The partner reminder is picked inside the 3–6 hours before the deadline, near the hour the player usually completes quests (21:00 with fewer than 3 completions). Each quest and situation is reminded once. Accounts are split into `feature` and `control` by id; control accounts get no reminders. The model only receives persona, situation, language, hours left, category, week counts, floor and whether a purpose exists. A line over 90 characters, with a banned word, link, emoji or unknown placeholder, is replaced by the static locale line. The limit is 40 model calls per player per day.

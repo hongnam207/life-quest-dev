@@ -141,6 +141,10 @@ export interface QuestCompletion {
   recordedCategory: QuestCategory | null;
   /** Occurrence period copied at completion, when the quest is daily or weekly. */
   recordedPeriodKey: string | null;
+  /** Due date copied at completion (YYYY-MM-DD), null when the quest had no deadline. */
+  recordedDueOn?: string | null;
+  /** true = on time, false = late, null = no deadline. Saved with the completion. */
+  onTime?: boolean | null;
 }
 
 export const ITEM_RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;

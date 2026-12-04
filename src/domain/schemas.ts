@@ -135,6 +135,8 @@ export const questCompletionSchema = z
     recordedQuestType: z.enum(QUEST_TYPES).nullable(),
     recordedCategory: z.enum(QUEST_CATEGORIES).nullable(),
     recordedPeriodKey: z.string().min(1).nullable(),
+    recordedDueOn: z.string().nullish(),
+    onTime: z.boolean().nullish(),
   })
   .superRefine((completion, context) => {
     const shares = completion.bonusLines.reduce((total, line) => total + line.experience, 0);

@@ -51,6 +51,8 @@ interface CompletionRow {
   quest_type: string | null;
   category: string | null;
   period_key: string | null;
+  recorded_due_on: string | null;
+  on_time: boolean | null;
 }
 
 function toQuest(row: QuestRow): Quest {
@@ -113,6 +115,8 @@ function completionFromRow(row: CompletionRow): QuestCompletion {
     recordedQuestType: row.quest_type,
     recordedCategory: row.category,
     recordedPeriodKey: row.period_key,
+    recordedDueOn: row.recorded_due_on,
+    onTime: row.on_time,
   });
 }
 
@@ -280,7 +284,7 @@ export async function listQuestCompletions(): Promise<QuestCompletion[]> {
   const { data, error } = await supabase
     .from('quest_completions')
     .select(
-      'id, quest_id, player_id, occurrence_id, experience_awarded, gold_awarded, base_experience, bonus_experience, bonus_lines, completed_at, quest_type, category, period_key',
+      'id, quest_id, player_id, occurrence_id, experience_awarded, gold_awarded, base_experience, bonus_experience, bonus_lines, completed_at, quest_type, category, period_key, recorded_due_on, on_time',
     )
     .order('completed_at', { ascending: false });
   throwIfError(error, 'Could not load quest completions.');
@@ -303,6 +307,8 @@ export async function insertQuestCompletion(completion: QuestCompletion): Promis
     quest_type: completion.recordedQuestType,
     category: completion.recordedCategory,
     period_key: completion.recordedPeriodKey,
+    recorded_due_on: completion.recordedDueOn ?? null,
+    on_time: completion.onTime ?? null,
   });
   throwIfError(error, 'Could not save quest completion.');
 }

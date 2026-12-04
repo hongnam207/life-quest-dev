@@ -3,6 +3,7 @@ import { passiveExperienceShares } from '@/domain/services/passiveService';
 import { SYSTEM_QUEST_TEMPLATES } from '@/domain/catalog/systemQuests';
 import { isCalendarDate, periodKey } from '@/domain/services/recurrence';
 import { rewardForDifficulty } from '@/domain/services/rewardService';
+import { completionOnTime } from '@/domain/services/deadlineService';
 import { DomainError } from '@/domain/errors';
 import type {
   Character,
@@ -388,6 +389,8 @@ export function resolveQuestCompletion(input: QuestCompletionInput): QuestComple
     recordedQuestType: input.quest.questType,
     recordedCategory: input.quest.category,
     recordedPeriodKey: occurrence?.periodKey ?? null,
+    recordedDueOn: input.quest.dueOn,
+    onTime: completionOnTime(input.quest.dueOn, new Date(completedAt)),
   };
 
   return {
