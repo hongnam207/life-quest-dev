@@ -18,6 +18,7 @@ import {
   Screen,
   SectionHeader,
 } from '@/components/ui';
+import { webMotion } from '@/components/ui/webMotion';
 import { AppText } from '@/components/ui/AppText';
 import {
   deadlineEntries,
@@ -233,6 +234,7 @@ export function HomeScreen() {
             {priority ? (
               <View style={styles.section}>
                 <ImageBackground
+                  {...webMotion.hero}
                   source={require('../../../assets/journey-dawn.jpg')}
                   resizeMode="cover"
                   style={styles.hero}

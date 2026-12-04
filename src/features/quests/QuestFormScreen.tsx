@@ -24,6 +24,7 @@ import {
   type QuestDifficulty,
   type QuestType,
 } from '@/domain/types';
+import { QuestCalendar } from '@/features/quests/QuestCalendar';
 import { createQuestCommand, updateQuestCommand } from '@/game/commands/saveQuest';
 import { formatNumber } from '@/lib/format';
 import { useQuestStore } from '@/stores/questStore';
@@ -44,6 +45,7 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
   const [questType, setQuestType] = useState<QuestType>(existing?.questType ?? 'side');
   const [difficulty, setDifficulty] = useState<QuestDifficulty>(existing?.difficulty ?? 'normal');
   const [category, setCategory] = useState<QuestCategory>(existing?.category ?? 'home');
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [dueOn, setDueOn] = useState(existing?.dueOn ?? '');
   const [parentQuestId, setParentQuestId] = useState<string | null>(existing?.parentQuestId ?? null);
   const [required, setRequired] = useState(existing?.required ?? true);
@@ -54,7 +56,10 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
     (quest) => quest.questType === 'main' && quest.status === 'active' && !quest.archivedAt && quest.id !== questId,
   );
   const recurrence = recurrenceForType(questType);
-  const suggestedDates = dueDateShortcuts(useLocalClock());
+  const today = useLocalClock();
+  const suggestedDates = dueDateShortcuts(today);
+  const hasHistory = useQuestStore((state) => state.completions.some((item) => item.questId === questId));
+  const frequencyLocked = questType === 'main' || Boolean(parentQuestId) || hasHistory;
 
   const save = () => {
     if (saving) {
@@ -156,6 +161,16 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
             placeholder={t('quests.form.duePlaceholder')}
             value={dueOn}
           />
+          <View style={styles.calendarActions}>
+            <Button label={t(calendarOpen ? 'questCalendar.close' : 'questCalendar.open')} tone="secondary" onPress={() => setCalendarOpen(!calendarOpen)} />
+            {dueOn ? <Button label={t('questCalendar.clear')} tone="secondary" onPress={() => setDueOn('')} /> : null}
+          </View>
+          {calendarOpen ? (
+            <QuestCalendar today={today} value={dueOn} onSelect={(date) => {
+              setDueOn(date);
+              setCalendarOpen(false);
+            }} />
+          ) : null}
           <ChoiceGroup
             options={suggestedDates.map(({ id }) => ({
               id,
@@ -168,10 +183,22 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
             }}
           />
         </View>
-        <View style={styles.block}>
-          <AppText variant="label">{t('quests.form.recurrence')}</AppText>
-          <AppText variant="caption">{t(`quests.recurrence.${recurrence}`)}</AppText>
-        </View>
+        {frequencyLocked ? (
+          <View style={styles.block}>
+            <AppText variant="label">{t('quests.form.recurrence')}</AppText>
+            <AppText variant="caption">{t(`quests.recurrence.${recurrence}`)}</AppText>
+          </View>
+        ) : (
+          <ChoiceGroup
+            label={t('quests.form.recurrence')}
+            options={(['none', 'daily', 'weekly'] as const).map((id) => ({
+              id,
+              label: t(`questCalendar.frequency.${id}`),
+            }))}
+            selected={recurrence}
+            onSelect={(value) => setQuestType(value === 'none' ? 'side' : value)}
+          />
+        )}
         {questType === 'side' ? (
           <ChoiceGroup
             label={t('quests.form.parent')}
@@ -300,6 +327,7 @@ function ChoiceGroup<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  calendarActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   block: {
     gap: spacing.sm,
   },

@@ -1,4 +1,5 @@
 export const en = {
+  questCalendar: { open: 'Choose date', close: 'Close calendar', clear: 'Clear date', previous: 'Previous month', next: 'Next month', frequency: { none: 'Never', daily: 'Every day', weekly: 'Every week' } },
   questDateShortcuts: { today: 'Today', tomorrow: 'Tomorrow', sunday: 'This Sunday' },
   homeVisual: { eyebrow: 'ADVENTURER’S JOURNAL', title: 'This week’s journey', subtitle: 'One step each day, a journey unfolds.', week: 'YOUR WEEK AT A GLANCE', weekHint: 'By due date for saved quests', dayLegend: 'Completed / due · — no deadlines', dayA11y: '{{day}}: {{count}} quests due, {{done}} completed, {{late}} completed late', next: 'UP NEXT', noDeadline: 'No deadline', detail: 'Details', progress: 'ON-TIME PROGRESS' },
   weeklyFocus: {

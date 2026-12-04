@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { webMotion } from '@/components/ui/webMotion';
 import { LevelUpBanner } from '@/components/character/LevelUpBanner';
 import { SkillUnlockBanner } from '@/components/character/SkillUnlockBanner';
 import { useLayoutMode } from '@/layout/useLayoutMode';
@@ -24,7 +25,7 @@ export function Screen({ children, scroll = true, width = 'page' }: ScreenProps)
           ? layout.tabletMaxWidth
           : undefined;
   const content = (
-    <View style={[styles.content, maxWidth ? { maxWidth } : null, mode === 'mobile' ? styles.mobilePad : null]}>
+    <View {...webMotion.screen} style={[styles.content, maxWidth ? { maxWidth } : null, mode === 'mobile' ? styles.mobilePad : null]}>
       <LevelUpBanner />
       <SkillUnlockBanner />
       {children}

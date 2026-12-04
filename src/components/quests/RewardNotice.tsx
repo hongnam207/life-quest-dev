@@ -12,6 +12,7 @@ import { questTitle } from '@/features/quests/questText';
 import { useLayoutMode } from '@/layout/useLayoutMode';
 import { formatNumber } from '@/lib/format';
 import { deadlineVariant } from '@/game/commands/deadlineReminders';
+import { QuestFireworks } from './QuestFireworks';
 import { QuestResultCard } from './QuestResultCard';
 import { useRewardNoticeStore } from '@/stores/rewardNoticeStore';
 import { colors, spacing } from '@/theme';
@@ -56,6 +57,7 @@ export function RewardNotice() {
   return (
     <View style={styles.overlay} accessibilityViewIsModal>
       <Pressable accessibilityElementsHidden importantForAccessibility="no" style={styles.backdrop} />
+      {completion ? <QuestFireworks key={completion.id} /> : null}
       <SoftFade
         key={`${notice.source}-${notice.level}-${notice.milestones.map((item) => item.milestoneId).join('-')}`}
         rise={isMobile ? 16 : 8}

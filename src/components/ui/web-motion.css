@@ -1,0 +1,86 @@
+[data-lifequest-motion="button"] {
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-lifequest-motion="button"]:hover {
+    border-color: #e9c786;
+    box-shadow: 0 0 16px #dba95438;
+  }
+}
+
+[data-lifequest-motion="button"]:focus-visible {
+  outline: 2px solid #ffe1a1;
+  outline-offset: 3px;
+}
+
+[data-lifequest-motion="hero"] {
+  overflow: hidden;
+}
+
+.lifequest-fireworks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lifequest-burst {
+  position: absolute;
+}
+
+.lifequest-burst i {
+  position: absolute;
+  width: 10px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  opacity: 0;
+  animation: lifequest-spark var(--spark-life) cubic-bezier(.14,.72,.35,1) var(--burst-delay) both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-lifequest-motion="screen"] > :first-child,
+  [data-lifequest-motion="screen"] > :nth-child(2),
+  [data-lifequest-motion="screen"] > :nth-child(3) {
+    animation: lifequest-enter 360ms ease-out both;
+  }
+
+  [data-lifequest-motion="screen"] > :nth-child(2) { animation-delay: 45ms; }
+  [data-lifequest-motion="screen"] > :nth-child(3) { animation-delay: 90ms; }
+
+  [data-lifequest-motion="hero"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(113deg, transparent 25%, #ffdc9926 49%, transparent 66%);
+    animation: lifequest-light 850ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lifequest-fireworks { display: none; }
+  [data-lifequest-motion="button"] { transition: none; }
+}
+
+@keyframes lifequest-enter {
+  from { opacity: 0; translate: 0 9px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes lifequest-light {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes lifequest-spark {
+  0% { opacity: 0; transform: rotate(var(--spark-angle)) scale(.3); }
+  12% { opacity: 1; }
+  55% { opacity: .85; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--spark-x), calc(var(--spark-y) + 38px)) rotate(var(--spark-angle)) scale(.55);
+  }
+}

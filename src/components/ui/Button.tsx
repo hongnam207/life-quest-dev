@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { webMotion } from '@/components/ui/webMotion';
 import { AppText } from '@/components/ui/AppText';
 import { colors, layout, motion, radius, spacing } from '@/theme';
 
@@ -21,6 +22,7 @@ export function Button({ label, onPress, tone = 'primary', disabled = false }: B
 
   return (
     <Pressable
+      {...(!disabled ? webMotion.button : {})}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
