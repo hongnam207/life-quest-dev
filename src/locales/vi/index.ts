@@ -1,6 +1,7 @@
 import type { Locale } from '@/locales/en';
 
 export const vi: Locale = {
+  questCalendar: { open: 'Chọn ngày', close: 'Đóng lịch', clear: 'Xóa ngày', previous: 'Tháng trước', next: 'Tháng sau', frequency: { none: 'Không lặp', daily: 'Hằng ngày', weekly: 'Hằng tuần' } },
   questDateShortcuts: { today: 'Hôm nay', tomorrow: 'Ngày mai', sunday: 'Chủ nhật này' },
   homeVisual: { eyebrow: 'NHẬT KÝ NHÀ THÁM HIỂM', title: 'Hành trình tuần này', subtitle: 'Mỗi ngày một bước, hành trình dần mở ra.', week: 'NHỊP ĐỘ TUẦN NÀY', weekHint: 'Theo ngày đến hạn của nhiệm vụ đã lưu', dayLegend: 'Số đã hoàn thành / số đến hạn · — không có hạn', dayA11y: '{{day}}: {{count}} nhiệm vụ đến hạn, {{done}} đã hoàn thành, {{late}} hoàn thành trễ', next: 'NHIỆM VỤ TIẾP THEO', noDeadline: 'Chưa đặt hạn', detail: 'Chi tiết', progress: 'TIẾN ĐỘ ĐÚNG HẠN' },
   weeklyFocus: {
