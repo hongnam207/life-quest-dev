@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/AppText';
 import { colors, layout, spacing } from '@/theme';
@@ -31,6 +32,12 @@ export function LifeQuestTabBar({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
+  const { t } = useTranslation();
+  const compact: Record<string, string> = {
+    character: t('navigation.shortCharacter'),
+    rewards: t('navigation.shortRewards'),
+    progress: t('navigation.shortProgress'),
+  };
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       {state.routes.map((route, index) => {
@@ -38,7 +45,7 @@ export function LifeQuestTabBar({
         const focused = state.index === index;
         const title = descriptor?.options.title;
         const label = typeof title === 'string' ? title : route.name;
-        const color = focused ? colors.goldBright : colors.faint;
+        const color = focused ? colors.goldBright : colors.parchmentDim;
 
         const onPress = () => {
           const event = emitter.emit({
@@ -66,7 +73,7 @@ export function LifeQuestTabBar({
             <View style={[styles.marker, focused ? styles.markerActive : null]} />
             <Ionicons name={iconName(route.name, focused)} size={20} color={color} />
             <AppText variant="label" color={color} numberOfLines={2} style={styles.label} adjustsFontSizeToFit>
-              {label}
+              {compact[route.name] ?? label}
             </AppText>
           </Pressable>
         );
@@ -86,7 +93,7 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     minHeight: layout.tabBarMinHeight,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
@@ -103,8 +110,9 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   label: {
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 12,
+    lineHeight: 15,
+    textTransform: 'none',
     letterSpacing: 0,
     textAlign: 'center',
   },

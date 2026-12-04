@@ -1,9 +1,10 @@
-import { DeadlineRadar } from '@/features/quests/DeadlineRadar';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { localDateKey } from '@/domain/services/recurrence';
+import { deadlineEntries, deadlineStatus } from '@/domain/services/weeklyQuestView';
 import { DestinationHeader } from '@/components/layout/DestinationHeader';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -19,15 +20,19 @@ import {
   type QuestListFilter,
 } from '@/domain/services/questService';
 import { questLogSections } from '@/domain/services/systemQuestService';
+import { DeadlineRadar } from '@/features/quests/DeadlineRadar';
 import { QuestCard } from '@/features/quests/QuestCard';
 import { StoryBoard } from '@/features/quests/StoryBoard';
 import { catalogLabels } from '@/features/quests/questText';
 import { assignSystemQuests } from '@/game/commands/assignSystemQuests';
+import { useLocalClock } from '@/lib/useLocalClock';
 import { formatNumber } from '@/lib/format';
 import { useQuestStore } from '@/stores/questStore';
 import { colors, spacing } from '@/theme';
 
-const FILTERS: readonly QuestListFilter[] = ['all', 'today', 'main', 'side', 'weekly', 'completed'];
+type JournalFilter = QuestListFilter | 'soon' | 'overdue';
+
+const FILTERS: readonly JournalFilter[] = ['all', 'soon', 'overdue', 'today', 'main', 'side', 'weekly', 'completed'];
 
 export function QuestsScreen() {
   const { t } = useTranslation();
@@ -36,28 +41,37 @@ export function QuestsScreen() {
   const occurrences = useQuestStore((state) => state.occurrences);
   const params = useLocalSearchParams<{ filter?: string | string[] }>();
   const requested = Array.isArray(params.filter) ? params.filter[0] : params.filter;
-  const [filter, setFilter] = useState<QuestListFilter>(
-    requested && FILTERS.includes(requested as QuestListFilter) ? (requested as QuestListFilter) : 'all',
+  const [filter, setFilter] = useState<JournalFilter>(
+    requested && FILTERS.includes(requested as JournalFilter) ? (requested as JournalFilter) : 'all',
   );
 
   useEffect(() => {
-    if (requested && FILTERS.includes(requested as QuestListFilter)) {
-      setFilter(requested as QuestListFilter);
+    if (requested && FILTERS.includes(requested as JournalFilter)) {
+      setFilter(requested as JournalFilter);
     }
   }, [requested]);
   const [query, setQuery] = useState('');
-  const now = new Date();
+  const now = useLocalClock();
+  const todayKey = localDateKey(now);
 
   useFocusEffect(
     useCallback(() => {
       assignSystemQuests().catch(() => undefined);
-    }, []),
+    }, [todayKey]),
   );
 
   const labels = catalogLabels(t);
-  const entries = questEntries(quests, occurrences, filter, query, now, labels);
+  const isDeadlineFilter = filter === 'soon' || filter === 'overdue';
+  const filtered = questEntries(quests, occurrences, isDeadlineFilter ? 'all' : filter, query, now, labels);
+  const entries = isDeadlineFilter
+    ? deadlineEntries(filtered, now, quests).filter((entry) => deadlineStatus(entry, now) === filter)
+    : filtered;
   const showDashboard = filter === 'all' && query.trim().length === 0;
   const activeCount = quests.filter((quest) => quest.status === 'active' && !quest.archivedAt).length;
+  const attention = deadlineEntries(questEntries(quests, occurrences, 'all', '', now, labels), now, quests);
+  const soon = attention.filter((entry) => deadlineStatus(entry, now) === 'soon');
+  const overdue = attention.filter((entry) => deadlineStatus(entry, now) === 'overdue');
+  const priority = attention[0] ?? null;
 
   return (
     <Screen>
@@ -66,26 +80,22 @@ export function QuestsScreen() {
         title={t('quests.title')}
         subtitle={t('quests.subtitle')}
       />
-      <DeadlineRadar screen="quests" />
-      <Button
-        label={t('quests.create')}
-        onPress={() => {
-          router.push('/quest/edit');
-        }}
-      />
-      <Button
-        label={t('quests.board.open')}
-        onPress={() => {
-          router.push('/quest/board');
-        }}
-        tone="secondary"
-      />
+      <View style={styles.toolbar}>
+        <View style={styles.toolbarButton}>
+          <Button label={t('quests.create')} onPress={() => router.push('/quest/edit')} />
+        </View>
+        <View style={styles.toolbarButton}>
+          <Button label={t('quests.board.open')} onPress={() => router.push('/quest/board')} tone="secondary" />
+        </View>
+      </View>
       <TextField
         label={t('quests.searchLabel')}
         onChangeText={setQuery}
         placeholder={t('quests.searchPlaceholder')}
+        autoCapitalize="none"
         value={query}
       />
+      <AppText variant="label">{t('journalVisual.filterLabel')}</AppText>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
         {FILTERS.map((item) => {
           const selected = item === filter;
@@ -96,6 +106,7 @@ export function QuestsScreen() {
               accessibilityState={{ selected }}
               onPress={() => {
                 setFilter(item);
+                router.setParams({ filter: item });
               }}
               style={({ pressed }) => [
                 styles.filter,
@@ -109,7 +120,9 @@ export function QuestsScreen() {
                 numberOfLines={2}
                 style={styles.filterLabel}
               >
-                {t(`quests.filters.${item}`)}
+                {item === 'soon' || item === 'overdue'
+                  ? `${t(`deadlines.${item}`)} · ${formatNumber(item === 'soon' ? soon.length : overdue.length)}`
+                  : t(`quests.filters.${item}`)}
               </AppText>
             </Pressable>
           );
@@ -117,14 +130,14 @@ export function QuestsScreen() {
       </ScrollView>
 
       {showDashboard ? (
-        <Dashboard activeCount={activeCount} now={now} />
+        <Dashboard activeCount={activeCount} now={now} priority={priority} />
       ) : entries.length === 0 ? (
         <Panel>
           <EmptyState
             icon="map-outline"
             message={t('quests.emptyMessage')}
             title={
-              query.trim().length > 0 ? t('quests.empty.search') : t(`quests.empty.${filter === 'all' ? 'search' : filter}`)
+              query.trim().length > 0 ? t('quests.empty.search') : filter === 'soon' || filter === 'overdue' ? t('deadlines.empty') : t(`quests.empty.${filter === 'all' ? 'search' : filter}`)
             }
           />
         </Panel>
@@ -139,11 +152,12 @@ export function QuestsScreen() {
           ))}
         </View>
       )}
+      <DeadlineRadar screen="quests" />
     </Screen>
   );
 }
 
-function Dashboard({ activeCount, now }: { activeCount: number; now: Date }) {
+function Dashboard({ activeCount, now, priority }: { activeCount: number; now: Date; priority: QuestEntry | null }) {
   const { t } = useTranslation();
   const quests = useQuestStore((state) => state.quests);
   const occurrences = useQuestStore((state) => state.occurrences);
@@ -151,6 +165,9 @@ function Dashboard({ activeCount, now }: { activeCount: number; now: Date }) {
   const sections = questLogSections(quests, occurrences, now, labels);
   const recent = recentCompletions(quests, occurrences, 5);
   const empty = quests.length === 0;
+  const withoutPriority = (entries: QuestEntry[]) => entries.filter((entry) =>
+    (entry.occurrence?.id ?? entry.quest.id) !== (priority?.occurrence?.id ?? priority?.quest.id),
+  );
 
   if (empty) {
     return (
@@ -163,15 +180,22 @@ function Dashboard({ activeCount, now }: { activeCount: number; now: Date }) {
   return (
     <View style={styles.list}>
       <SectionHeader aside={formatNumber(activeCount)} title={t('quests.dashboard.summary')} />
+      {priority ? (
+        <View style={styles.focus}>
+          <SectionHeader title={t('journalVisual.nextAction')} />
+          <AppText variant="caption">{t('journalVisual.nextActionHint')}</AppText>
+          <QuestCard entry={priority} />
+        </View>
+      ) : null}
       <StoryBoard />
-      <QuestSection empty={t('quests.empty.today')} entries={sections.dailies} title={t('quests.dashboard.today')} />
-      <QuestSection empty={t('quests.empty.weekly')} entries={sections.weeklies} title={t('quests.dashboard.weekly')} />
+      <QuestSection empty={t('quests.empty.today')} entries={withoutPriority(sections.dailies)} title={t('quests.dashboard.today')} />
+      <QuestSection empty={t('quests.empty.weekly')} entries={withoutPriority(sections.weeklies)} title={t('quests.dashboard.weekly')} />
       <QuestSection
         empty={t('quests.empty.accepted')}
-        entries={sections.acceptedSides}
+        entries={withoutPriority(sections.acceptedSides)}
         title={t('quests.dashboard.accepted')}
       />
-      <QuestSection empty={t('quests.empty.custom')} entries={sections.custom} title={t('quests.dashboard.custom')} />
+      <QuestSection empty={t('quests.empty.custom')} entries={withoutPriority(sections.custom)} title={t('quests.dashboard.custom')} />
       <SectionHeader title={t('quests.dashboard.recent')} />
       {recent.length === 0 ? (
         <AppText variant="caption">{t('quests.empty.completed')}</AppText>
@@ -210,6 +234,18 @@ function QuestSection({
 }
 
 const styles = StyleSheet.create({
+  toolbar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  toolbarButton: {
+    flexGrow: 1,
+    flexBasis: 160,
+  },
+  focus: {
+    gap: spacing.sm,
+  },
   filters: {
     gap: spacing.sm,
     paddingRight: spacing.lg,
@@ -222,7 +258,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.lineStrong,
-    maxWidth: 160,
+    maxWidth: 220,
   },
   filterSelected: {
     backgroundColor: colors.gold,

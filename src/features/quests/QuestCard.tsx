@@ -1,8 +1,15 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import {
+  closingWindow,
+  completionTiming,
+  deadlineStatus,
+  entryDeadline,
+} from '@/domain/services/weeklyQuestView';
+import { currentPeriodKey } from '@/domain/services/recurrence';
 import { QuestIllustration } from '@/components/quests/QuestIllustration';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -18,6 +25,7 @@ import { completeQuest } from '@/game/commands/completeQuest';
 import { questTitle } from '@/features/quests/questText';
 import { questTypeColor } from '@/features/quests/questTypeColor';
 import { usePlayerStore } from '@/stores/playerStore';
+import { formatLocalDeadline } from '@/lib/useLocalClock';
 import { formatNumber } from '@/lib/format';
 import { useQuestStore } from '@/stores/questStore';
 import { colors, spacing } from '@/theme';
@@ -28,28 +36,39 @@ interface QuestCardProps {
 }
 
 export function QuestCard({ entry, showComplete = true }: QuestCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const quests = useQuestStore((state) => state.quests);
   const classId = usePlayerStore((state) => state.character?.classId ?? null);
   const [pending, setPending] = useState(false);
+  const completing = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const { quest, occurrence } = entry;
   const progress = quest.questType === 'main' ? mainQuestProgress(quest, quests) : null;
   const recurring = quest.recurrence !== 'none';
   const done = recurring ? occurrence?.status === 'completed' : quest.status === 'completed';
   const blocked = quest.questType === 'main' && requiredSubquestsOpen(quest, quests);
-  const canComplete = showComplete && !done && !quest.archivedAt && quest.status === 'active' && !blocked;
+  const now = new Date();
+  const current = !recurring || occurrence?.periodKey === currentPeriodKey(quest.recurrence, now);
+  const canComplete =
+    showComplete && current && !done && !quest.archivedAt && quest.status === 'active' && !blocked;
   const experience = occurrence?.experienceReward ?? quest.experienceReward;
   const gold = occurrence?.goldReward ?? quest.goldReward;
   const template = quest.templateId ? systemQuestTemplate(quest.templateId) : null;
   const suggested = template ? templateRecommendsClass(template, classId) : false;
   const title = questTitle(quest, t);
+  const deadline = deadlineStatus(entry, now);
+  const completion = useQuestStore((state) => done ? state.completions.find((item) =>
+    item.questId === quest.id && item.occurrenceId === (occurrence?.id ?? null)) : undefined);
+  const timing = completionTiming({ ...entry, completion });
+  const due = entryDeadline({ ...entry, completion });
+  const reminder = deadline === 'soon' ? (closingWindow(due, now) ?? deadline) : deadline;
 
   const finish = () => {
-    if (pending) {
+    if (completing.current) {
       return;
     }
+    completing.current = true;
     setPending(true);
     setError(null);
     completeQuest(quest.id)
@@ -58,6 +77,7 @@ export function QuestCard({ entry, showComplete = true }: QuestCardProps) {
         setError(t(`quests.validation.${code}`, { defaultValue: t('quests.validation.generic') }));
       })
       .finally(() => {
+        completing.current = false;
         setPending(false);
       });
   };
@@ -67,6 +87,7 @@ export function QuestCard({ entry, showComplete = true }: QuestCardProps) {
       <View style={[styles.accent, { backgroundColor: questTypeColor(quest.questType) }]} />
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={t('journalVisual.openDetail', { title })}
         onPress={() => {
           router.push(`/quest/${quest.id}`);
         }}
@@ -77,6 +98,27 @@ export function QuestCard({ entry, showComplete = true }: QuestCardProps) {
             {title}
           </AppText>
           <Badge label={t(`quests.difficulties.${quest.difficulty}`)} />
+        </View>
+        <View style={styles.deadlineBlock}>
+          {due ? (
+            <AppText variant="caption">
+              {t('quests.due', { date: formatLocalDeadline(due, i18n.language) })} ·{' '}
+              {t('deadlines.endOfDay')}
+            </AppText>
+          ) : null}
+          {reminder ? (
+            <AppText variant="label" color={deadline === 'overdue' ? colors.goldBright : colors.sage}>
+              {t(`deadlines.${reminder}`)}
+            </AppText>
+          ) : null}
+          {deadline === 'overdue' ? (
+            <AppText variant="caption">{t(current ? 'deadlines.recovery' : 'deadlines.expired')}</AppText>
+          ) : null}
+          {timing ? (
+            <AppText variant="caption" color={colors.sage}>
+              {t(`deadlines.${timing}`)}
+            </AppText>
+          ) : null}
         </View>
         <View style={styles.metaRow}>
           <Badge color={questTypeColor(quest.questType)} label={t(`quests.types.${quest.questType}`)} />
@@ -90,7 +132,6 @@ export function QuestCard({ entry, showComplete = true }: QuestCardProps) {
             })}
           </AppText>
         </View>
-        {quest.dueOn ? <AppText variant="caption">{t('quests.due', { date: quest.dueOn })}</AppText> : null}
         {progress ? (
           <View style={styles.progress}>
             <ProgressBar value={progress.requiredDone} max={Math.max(progress.requiredTotal, 1)} />
@@ -151,6 +192,9 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     flexShrink: 1,
+  },
+  deadlineBlock: {
+    gap: spacing.xs,
   },
   metaRow: {
     flexDirection: 'row',

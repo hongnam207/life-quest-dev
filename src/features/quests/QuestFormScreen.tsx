@@ -11,6 +11,8 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
 import { PURPOSE_NAME_MAX } from '@/domain/services/purposeService';
+import { localDateKey } from '@/domain/services/recurrence';
+import { useLocalClock } from '@/lib/useLocalClock';
 import { DomainError } from '@/domain/errors';
 import { rewardForDifficulty } from '@/domain/services/rewardService';
 import { recurrenceForType } from '@/domain/services/questService';
@@ -52,6 +54,7 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
     (quest) => quest.questType === 'main' && quest.status === 'active' && !quest.archivedAt && quest.id !== questId,
   );
   const recurrence = recurrenceForType(questType);
+  const suggestedDates = dueDateShortcuts(useLocalClock());
 
   const save = () => {
     if (saving) {
@@ -111,6 +114,7 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
         <TextField label={t('quests.deadline.purpose')} value={purpose} onChangeText={(value) => setPurpose(value.slice(0, PURPOSE_NAME_MAX))} />
         <TextField
           label={t('quests.form.description')}
+          placeholder={t('weeklyFocus.planPrompt')}
           multiline
           onChangeText={setDescription}
           value={description}
@@ -145,12 +149,25 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
           }))}
           selected={category}
         />
-        <TextField
-          label={t('quests.form.due')}
-          onChangeText={setDueOn}
-          placeholder={t('quests.form.duePlaceholder')}
-          value={dueOn}
-        />
+        <View style={styles.block}>
+          <TextField
+            label={t('quests.form.due')}
+            onChangeText={setDueOn}
+            placeholder={t('quests.form.duePlaceholder')}
+            value={dueOn}
+          />
+          <ChoiceGroup
+            options={suggestedDates.map(({ id }) => ({
+              id,
+              label: t(`questDateShortcuts.${id}`),
+            }))}
+            selected={suggestedDates.find((item) => item.date === dueOn)?.id ?? ''}
+            onSelect={(id) => {
+              const choice = suggestedDates.find((item) => item.id === id);
+              if (choice) setDueOn(choice.date);
+            }}
+          />
+        </View>
         <View style={styles.block}>
           <AppText variant="label">{t('quests.form.recurrence')}</AppText>
           <AppText variant="caption">{t(`quests.recurrence.${recurrence}`)}</AppText>
@@ -221,20 +238,36 @@ const CATEGORY_ICONS = {
   home: 'home-outline',
 } as const satisfies Record<QuestCategory, keyof typeof Ionicons.glyphMap>;
 
+function dueDateShortcuts(today: Date) {
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  const options = [
+    { id: 'today', date: localDateKey(today) },
+    { id: 'tomorrow', date: localDateKey(tomorrow) },
+  ];
+  const daysUntilSunday = (7 - today.getDay()) % 7;
+  if (daysUntilSunday > 1) {
+    const sunday = new Date(today);
+    sunday.setDate(today.getDate() + daysUntilSunday);
+    options.push({ id: 'sunday', date: localDateKey(sunday) });
+  }
+  return options;
+}
+
 function ChoiceGroup<T extends string>({
   label,
   options,
   selected,
   onSelect,
 }: {
-  label: string;
+  label?: string;
   options: readonly { id: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[];
   selected: T;
   onSelect: (value: T) => void;
 }) {
   return (
     <View style={styles.block}>
-      <AppText variant="label">{label}</AppText>
+      {label ? <AppText variant="label">{label}</AppText> : null}
       <View style={styles.choices}>
         {options.map((option) => {
           const active = option.id === selected;

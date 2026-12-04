@@ -15,9 +15,10 @@ const OPTIONS: readonly { id: AppLanguage; label: 'settings.english' | 'settings
 
 interface LanguagePickerProps {
   onChanged?: (language: AppLanguage) => void;
+  compact?: boolean;
 }
 
-export function LanguagePicker({ onChanged }: LanguagePickerProps) {
+export function LanguagePicker({ onChanged, compact = false }: LanguagePickerProps) {
   const { t } = useTranslation();
   const language = useSettingsStore((state) => state.language);
   const [pending, setPending] = useState<AppLanguage | null>(null);
@@ -43,7 +44,7 @@ export function LanguagePicker({ onChanged }: LanguagePickerProps) {
 
   return (
     <View style={styles.wrap}>
-      <AppText variant="label">{t('settings.language')}</AppText>
+      {!compact && <AppText variant="label">{t('settings.language')}</AppText>}
       <View style={styles.row}>
         {OPTIONS.map((option) => {
           const selected = language === option.id;
@@ -51,18 +52,20 @@ export function LanguagePicker({ onChanged }: LanguagePickerProps) {
             <Pressable
               key={option.id}
               accessibilityRole="button"
+              accessibilityLabel={t(option.label)}
               accessibilityState={{ selected, busy: pending === option.id }}
               onPress={() => {
                 choose(option.id);
               }}
               style={({ pressed }) => [
                 styles.choice,
+                compact && styles.compactChoice,
                 selected ? styles.selected : null,
                 pressed ? styles.pressed : null,
               ]}
             >
-              <AppText variant="heading" color={selected ? colors.ink : colors.parchment}>
-                {t(option.label)}
+              <AppText variant={compact ? 'caption' : 'heading'} color={selected ? colors.ink : colors.parchment}>
+                {compact ? option.id.toUpperCase() : t(option.label)}
               </AppText>
             </Pressable>
           );
@@ -101,6 +104,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.gold,
     borderColor: colors.gold,
   },
+  compactChoice: { minWidth: 44, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: 6 },
   pressed: {
     opacity: 0.72,
   },
