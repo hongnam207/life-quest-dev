@@ -12,6 +12,7 @@ import { questTitle } from '@/features/quests/questText';
 import { useLayoutMode } from '@/layout/useLayoutMode';
 import { formatNumber } from '@/lib/format';
 import { deadlineVariant } from '@/game/commands/deadlineReminders';
+import { useRewardSound } from './useRewardSound';
 import { QuestFireworks } from './QuestFireworks';
 import { QuestResultCard } from './QuestResultCard';
 import { useRewardNoticeStore } from '@/stores/rewardNoticeStore';
@@ -28,6 +29,8 @@ export function RewardNotice() {
   const notice = useRewardNoticeStore((state) => state.notice);
   const dismiss = useRewardNoticeStore((state) => state.dismiss);
   const [ready, setReady] = useState(false);
+  const isOnboarding = pathname.startsWith('/onboarding');
+  useRewardSound(isOnboarding ? null : notice);
   useEffect(() => {
     if (!notice) {
       setReady(false);
@@ -42,7 +45,7 @@ export function RewardNotice() {
     };
   }, [notice]);
 
-  if (!notice || pathname.startsWith('/onboarding')) {
+  if (!notice || isOnboarding) {
     return null;
   }
 
