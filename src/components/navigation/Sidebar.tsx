@@ -41,7 +41,7 @@ export function Sidebar() {
   return (
     <SafeAreaView edges={['top', 'left', 'bottom']} style={styles.safe}>
       <View style={styles.brand}>
-        <AppText variant="label">{t('home.eyebrow')}</AppText>
+        <Ionicons name="compass-outline" color={colors.goldBright} size={26} />
         <AppText variant="heading" color={colors.goldBright} style={styles.brandTitle}>
           LifeQuest
         </AppText>
@@ -113,10 +113,12 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.lg,
   },
   brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xl,
-    gap: spacing.xs,
+    gap: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
     marginBottom: spacing.md,
