@@ -202,3 +202,5 @@ Completing a quest with a due date stores `recorded_due_on` and `on_time` on the
 A player has up to 3 purposes (name up to 40 characters, no duplicates). A quest has none or one. Removing a purpose returns its quests to none.
 
 The partner reminder is picked inside the 3–6 hours before the deadline, near the hour the player usually completes quests (21:00 with fewer than 3 completions). Each quest and situation is reminded once. Accounts are split into `feature` and `control` by id; control accounts get no reminders. The model only receives persona, situation, language, hours left, category, week counts, floor and whether a purpose exists. A line over 90 characters, with a banned word, link, emoji or unknown placeholder, is replaced by the static locale line. The limit is 40 model calls per player per day.
+
+The web fireworks play when the completion notice opens. The animation is visual feedback for the saved completion.

@@ -4,6 +4,7 @@ import { ImageBackground, Pressable, ScrollView, StyleSheet, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { webMotion } from '@/components/ui/webMotion';
 import { AppText } from '@/components/ui/AppText';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
@@ -96,6 +97,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: () => void })
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <View style={[styles.frame, isMobile ? styles.mobileFrame : styles.wideFrame]}>
           <ImageBackground
+            {...webMotion.hero}
             accessible={false}
             source={require('../../../assets/journey-dawn.jpg')}
             resizeMode="cover"
