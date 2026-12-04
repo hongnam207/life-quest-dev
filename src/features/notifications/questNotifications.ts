@@ -23,19 +23,25 @@ export async function syncQuestNotifications(account: string, reminders: readonl
     const key = 'lifequest:system-reminder:' + account + ':' + reminder.id;
     if (window.localStorage.getItem(key)) continue;
 
+    const options = {
+      body: reminder.body,
+      tag: key,
+      image: new URL('/notification-lifequest.jpg', window.location.origin).href,
+    };
+
     // Record before showing so two tabs do not show the same alert.
     window.localStorage.setItem(key, String(now));
     try {
       if ('serviceWorker' in navigator) {
         try {
           const registration = await navigator.serviceWorker.register('/deadline-notifications.js');
-          await registration.showNotification(reminder.title, { body: reminder.body, tag: key });
+          await registration.showNotification(reminder.title, options);
           continue;
         } catch {
           // Desktop browsers can display a notification without a service worker.
         }
       }
-      new Notification(reminder.title, { body: reminder.body, tag: key });
+      new Notification(reminder.title, options);
     } catch {
       window.localStorage.removeItem(key);
     }

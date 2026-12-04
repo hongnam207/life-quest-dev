@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button, Panel, SectionHeader } from '@/components/ui';
+import { QuestIllustration } from '@/components/quests/QuestIllustration';
 import { AppText } from '@/components/ui/AppText';
 import { isDeadlineInCurrentWeek, isReminderWindow, towerProgress } from '@/domain/services/questDeadline';
 import { weeklyDeadlineItems } from './deadlineItems';
@@ -79,13 +80,17 @@ export function DeadlineRadar({ screen }: { screen: 'home' | 'quests' }) {
         <Button label={t('quests.deadline.title')} tone={filter === 'soon' ? 'primary' : 'secondary'} onPress={() => setFilter('soon')} />
         <Button label={t('quests.deadline.overdue')} tone={filter === 'overdue' ? 'primary' : 'secondary'} onPress={() => setFilter('overdue')} />
       </View>
-      {filter === 'soon' && items.some(({ deadline }) => isReminderWindow(deadline, now)) ? (
-        <AppText variant="caption">{partnerLine ?? t('quests.deadline.reminder')}</AppText>
+      {partnerQuest ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <QuestIllustration quiet variant="thumbnail" />
+          <AppText variant="caption" style={{ flex: 1 }}>{partnerLine ?? t('quests.deadline.reminder')}</AppText>
+        </View>
       ) : null}
       {items.length === 0 ? <AppText variant="caption">{t('quests.deadline.empty')}</AppText> : null}
       {(screen === 'home' ? items.slice(0, 3) : items).map(({ entry, status }) => (
-        <View key={entry.quest.id}>
+        <View key={entry.quest.id} style={{ gap: spacing.xs }}>
           <AppText variant="caption">{t('quests.deadline.' + status)}</AppText>
+          <QuestIllustration category={entry.quest.category} quiet={status === 'overdue'} />
           <Button label={questTitle(entry.quest, t)} tone="secondary" onPress={() => {
             router.push({ pathname: '/quest/[id]', params: { id: entry.quest.id } });
           }} />

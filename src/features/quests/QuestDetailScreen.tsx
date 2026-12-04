@@ -8,6 +8,7 @@ import { AppText } from '@/components/ui/AppText';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { QuestIllustration } from '@/components/quests/QuestIllustration';
 import { Panel } from '@/components/ui/Panel';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Screen } from '@/components/ui/Screen';
@@ -133,6 +134,7 @@ export function QuestDetailScreen() {
         <Badge color={questTypeColor(quest.questType)} label={t(`quests.types.${quest.questType}`)} />
       </View>
       {description.length > 0 ? <AppText variant="body">{description}</AppText> : null}
+      <QuestIllustration category={quest.category} />
       <View style={styles.metaRow}>
         <Badge label={t(`quests.difficulties.${quest.difficulty}`)} />
         <Badge label={t(`quests.categories.${quest.category}`)} />

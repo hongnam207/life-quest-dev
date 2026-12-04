@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { QuestIllustration } from '@/components/quests/QuestIllustration';
 import { AppText } from '@/components/ui/AppText';
 import { Button, Panel, SectionHeader } from '@/components/ui';
 import { deadlineVariant, recordDeadlineScreen } from '@/game/commands/deadlineReminders';
@@ -41,6 +42,7 @@ export function DeadlineWelcome({ playerId }: { playerId: string }) {
         <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessible={false} />
         <Panel style={styles.dialog}>
           <AppText variant="heading" accessibilityRole="header">{t('quests.deadline.welcome')}</AppText>
+          <QuestIllustration quiet style={styles.hero} />
           <ScrollView style={styles.list} contentContainerStyle={styles.groups}>
             {groups.map((group) => (
               <View key={group.label} style={styles.group}>
@@ -52,10 +54,13 @@ export function DeadlineWelcome({ playerId }: { playerId: string }) {
                     dismiss();
                     router.push({ pathname: '/quest/[id]', params: { id: entry.quest.id } });
                   }}>
-                    <AppText variant="body">{questTitle(entry.quest, t)}</AppText>
-                    <AppText variant="caption" color={status === 'overdue' ? colors.danger : colors.gold}>
-                      {t('quests.deadline.' + status)}
-                    </AppText>
+                    <View style={styles.rowText}>
+                      <AppText variant="body">{questTitle(entry.quest, t)}</AppText>
+                      <AppText variant="caption" color={status === 'overdue' ? colors.danger : colors.gold}>
+                        {t('quests.deadline.' + status)}
+                      </AppText>
+                    </View>
+                    <QuestIllustration category={entry.quest.category} quiet={status === 'overdue'} variant="thumbnail" />
                   </Pressable>
                 ))}
               </View>
@@ -86,6 +91,8 @@ const styles = StyleSheet.create({
   list: { flexGrow: 0, flexShrink: 1 },
   groups: { gap: spacing.lg },
   group: { gap: spacing.sm },
-  row: { borderBottomColor: colors.line, borderBottomWidth: 1, paddingVertical: spacing.sm, gap: spacing.xs },
+  hero: { height: 108 },
+  row: { flexDirection: 'row', alignItems: 'center', borderBottomColor: colors.line, borderBottomWidth: 1, paddingVertical: spacing.sm, gap: spacing.md },
+  rowText: { flex: 1, gap: spacing.xs },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: spacing.sm },
 });

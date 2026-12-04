@@ -12,6 +12,7 @@ if (missing.length) {
 const tokenPattern = /^(?:ExponentPushToken|ExpoPushToken)\[[^\]\s]+\]$/;
 const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const windowMs = 3 * 3_600_000;
+const notificationImage = 'https://raw.githubusercontent.com/hongnam207/life-quest-dev/main/assets/quest-results/landing.jpg';
 const db = createClient(process.env.SUPABASE_BTC_URL, process.env.SUPABASE_BTC_PUBLISHABLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: true },
 });
@@ -80,6 +81,7 @@ async function run(player) {
     check(reserved, 'Reserve reminder');
     try {
       const ticket = await send({ to: device.token, channelId: 'lifequest-deadlines', body,
+        richContent: { image: notificationImage },
         title: plan.locale === 'vi' ? 'Nhắc nhẹ từ LifeQuest' : 'A gentle nudge from LifeQuest' });
       const result = { status: ticket?.status ?? 'unknown', ticket: ticket?.id, reason: ticket?.details?.error };
       check(await db.from('settings').update({ value: JSON.stringify(result) })

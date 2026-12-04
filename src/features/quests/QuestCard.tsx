@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { QuestIllustration } from '@/components/quests/QuestIllustration';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { AppText } from '@/components/ui/AppText';
@@ -109,6 +110,7 @@ export function QuestCard({ entry, showComplete = true }: QuestCardProps) {
           </AppText>
         ) : null}
         {blocked ? <AppText variant="caption">{t('quests.blocked')}</AppText> : null}
+        <QuestIllustration category={quest.category} />
       </Pressable>
       {canComplete ? (
         <Button
