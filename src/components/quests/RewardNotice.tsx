@@ -1,6 +1,6 @@
 import { usePathname, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +11,8 @@ import { SoftFade } from '@/components/ui/SoftFade';
 import { questTitle } from '@/features/quests/questText';
 import { useLayoutMode } from '@/layout/useLayoutMode';
 import { formatNumber } from '@/lib/format';
+import { deadlineVariant } from '@/game/commands/deadlineReminders';
+import { QuestResultCard } from './QuestResultCard';
 import { useRewardNoticeStore } from '@/stores/rewardNoticeStore';
 import { colors, spacing } from '@/theme';
 
@@ -45,6 +47,7 @@ export function RewardNotice() {
 
   const completion = notice.source === 'quest' ? notice.completion : null;
   const points = formatNumber(notice.pointsEarned);
+  const showArt = completion && deadlineVariant(completion.playerId) === 'B';
   const levelMessage =
     notice.levelsGained > 1
       ? t('character.levelUpMany', { count: formatNumber(notice.levelsGained), points })
@@ -63,10 +66,15 @@ export function RewardNotice() {
         ]}
       >
         <Panel style={styles.panel}>
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.contents}>
           {completion && notice.source === 'quest' ? (
             <>
               <AppText variant="label">{t('quests.notice.title')}</AppText>
-              <AppText variant="heading">{questTitle(notice.quest, t)}</AppText>
+              {showArt ? (
+                <QuestResultCard quest={notice.quest} completion={completion} />
+              ) : (
+                <AppText variant="heading">{questTitle(notice.quest, t)}</AppText>
+              )}
               <RewardLine label={t('quests.notice.base')} value={t('quests.notice.exp', { exp: formatNumber(completion.baseExperience) })} />
               {completion.bonusLines.map((line, index) => (
                 <RewardLine
@@ -76,7 +84,7 @@ export function RewardNotice() {
                   value={t('quests.notice.bonus', { exp: formatNumber(line.experience) })}
                 />
               ))}
-              <View style={styles.total}>
+              {!showArt ? <View style={styles.total}>
                 <RewardLine
                   label={t('quests.notice.total')}
                   tone="total"
@@ -89,7 +97,7 @@ export function RewardNotice() {
                     goldLabel: t('common.gold'),
                   })}
                 />
-              </View>
+              </View> : null}
             </>
           ) : (
             <AppText variant="label">{t('achievements.noticeTitle')}</AppText>
@@ -118,6 +126,7 @@ export function RewardNotice() {
               <AppText variant="caption">{levelMessage}</AppText>
             </View>
           ) : null}
+          </ScrollView>
           <View style={styles.actions}>
             <Button disabled={!ready} label={t('quests.notice.continue')} onPress={dismiss} />
             {notice.levelsGained > 0 ? (
@@ -180,6 +189,7 @@ const styles = StyleSheet.create({
   },
   frame: {
     paddingHorizontal: spacing.lg,
+    maxHeight: '96%',
   },
   sheet: {
     paddingTop: spacing.lg,
@@ -192,8 +202,11 @@ const styles = StyleSheet.create({
   panel: {
     width: '100%',
     maxWidth: 440,
+    flexShrink: 1,
     borderColor: colors.lineStrong,
   },
+  scroll: { flexShrink: 1, flexGrow: 0 },
+  contents: { gap: spacing.md },
   line: {
     flexDirection: 'row',
     alignItems: 'baseline',

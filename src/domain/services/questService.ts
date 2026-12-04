@@ -1,9 +1,9 @@
+import { deadlineSnapshot } from '@/domain/services/questDeadline';
 import { applyExperience } from '@/domain/services/levelService';
 import { passiveExperienceShares } from '@/domain/services/passiveService';
 import { SYSTEM_QUEST_TEMPLATES } from '@/domain/catalog/systemQuests';
 import { isCalendarDate, periodKey } from '@/domain/services/recurrence';
 import { rewardForDifficulty } from '@/domain/services/rewardService';
-import { completionOnTime } from '@/domain/services/deadlineService';
 import { DomainError } from '@/domain/errors';
 import type {
   Character,
@@ -25,6 +25,7 @@ export interface QuestDraft {
   difficulty: QuestDifficulty;
   questType: QuestType;
   parentQuestId: string | null;
+  purpose?: string | null;
   dueOn: string | null;
   required: boolean;
 }
@@ -41,6 +42,7 @@ export interface CreateQuestInput {
   templateId?: string | null;
   assignedPeriod?: string | null;
   parentQuestId?: string | null;
+  purpose?: string | null;
   dueOn?: string | null;
   required?: boolean;
   quests?: readonly Quest[];
@@ -152,6 +154,7 @@ function assertDraft(draft: QuestDraft, selfId: string | null, quests: readonly 
     ...draft,
     title,
     description: draft.description.trim(),
+    purpose: draft.purpose?.trim().slice(0, 120) || null,
     dueOn: draft.dueOn,
     parentQuestId: draft.parentQuestId,
     required: draft.parentQuestId ? draft.required : false,
@@ -168,6 +171,7 @@ export function createQuest(input: CreateQuestInput): Quest {
       questType: input.questType ?? 'side',
       parentQuestId: input.parentQuestId ?? null,
       dueOn: input.dueOn ?? null,
+      purpose: input.purpose,
       required: input.required ?? Boolean(input.parentQuestId),
     },
     null,
@@ -183,6 +187,7 @@ export function createQuest(input: CreateQuestInput): Quest {
     id: input.id,
     title: draft.title,
     description: draft.description,
+    purpose: draft.purpose,
     category: draft.category,
     questType: draft.questType,
     source,
@@ -223,6 +228,7 @@ export function editQuest(
     ...quest,
     title: next.title,
     description: next.description,
+    purpose: next.purpose ?? null,
     category: next.category,
     questType: next.questType,
     difficulty: next.difficulty,
@@ -386,11 +392,10 @@ export function resolveQuestCompletion(input: QuestCompletionInput): QuestComple
     experienceAwarded: awarded,
     goldAwarded: gold,
     completedAt,
+    ...deadlineSnapshot(input.quest, new Date(completedAt)),
     recordedQuestType: input.quest.questType,
     recordedCategory: input.quest.category,
     recordedPeriodKey: occurrence?.periodKey ?? null,
-    recordedDueOn: input.quest.dueOn,
-    onTime: completionOnTime(input.quest.dueOn, new Date(completedAt)),
   };
 
   return {
@@ -472,7 +477,7 @@ export function isAssignedNow(quest: Quest, now: Date): boolean {
   return true;
 }
 
-function currentOccurrence(
+export function currentOccurrence(
   quest: Quest,
   occurrences: readonly QuestOccurrence[],
   now: Date,

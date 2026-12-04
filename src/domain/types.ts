@@ -94,6 +94,7 @@ export interface Quest {
   difficulty: QuestDifficulty;
   status: QuestStatus;
   parentQuestId: string | null;
+  purpose?: string | null;
   dueOn: string | null;
   recurrence: QuestRecurrence;
   required: boolean;
@@ -140,6 +141,9 @@ export interface QuestCompletion {
   /** Category copied at completion. Later edits do not change it. */
   recordedCategory: QuestCategory | null;
   /** Occurrence period copied at completion, when the quest is daily or weekly. */
+  deadlineAt?: string | null;
+  deadlineOutcome?: 'onTime' | 'late' | null;
+  towerFloor?: number;
   recordedPeriodKey: string | null;
   /** Due date copied at completion (YYYY-MM-DD), null when the quest had no deadline. */
   recordedDueOn?: string | null;

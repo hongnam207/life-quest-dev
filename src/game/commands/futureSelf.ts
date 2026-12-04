@@ -24,14 +24,13 @@ export async function loadFutureSelf(): Promise<void> {
 }
 
 /** Creates a purpose, or renames it when `id` is given. Throws DomainError (copy code). */
-export async function savePurpose(rawName: string, id: string | null = null): Promise<void> {
+export async function savePurpose(rawName: string, id: string | null = null): Promise<string> {
   const name = validatePurposeName(rawName, useFutureSelfStore.getState().purposes, id);
-  if (id === null) {
-    await insertPurpose(createId(), name);
-  } else {
-    await updatePurpose(id, name);
-  }
+  const purposeId = id ?? createId();
+  if (id === null) await insertPurpose(purposeId, name);
+  else await updatePurpose(purposeId, name);
   await loadFutureSelf();
+  return purposeId;
 }
 
 export async function removePurpose(id: string): Promise<void> {

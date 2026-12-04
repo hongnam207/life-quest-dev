@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppText } from '@/components/ui/AppText';
+import { Button } from '@/components/ui/Button';
+import { QuestResultCard } from '@/components/quests/QuestResultCard';
+import { deadlineVariant } from '@/game/commands/deadlineReminders';
 import { Panel } from '@/components/ui/Panel';
 import { questTitle } from '@/features/quests/questText';
 import { formatNumber } from '@/lib/format';
@@ -22,6 +26,7 @@ export function RewardHistory({
   showQuestTitle = false,
 }: RewardHistoryProps) {
   const { t } = useTranslation();
+  const [openResultId, setOpenResultId] = useState<string | null>(null);
 
   if (completions.length === 0) {
     return null;
@@ -39,6 +44,19 @@ export function RewardHistory({
           <Panel key={completion.id}>
             {showQuestTitle && quest ? (
               <AppText variant="heading">{questTitle(quest, t)}</AppText>
+            ) : null}
+            {completion.deadlineOutcome && deadlineVariant(completion.playerId) === 'B' ? (
+              <AppText variant="caption">{t('quests.deadline.' + completion.deadlineOutcome)}</AppText>
+            ) : null}
+            {deadlineVariant(completion.playerId) === 'B' ? (
+              <>
+                <Button
+                  tone="secondary"
+                  label={t(openResultId === completion.id ? 'quests.resultArt.hide' : 'quests.resultArt.show')}
+                  onPress={() => setOpenResultId(openResultId === completion.id ? null : completion.id)}
+                />
+                {openResultId === completion.id ? <QuestResultCard quest={quest} completion={completion} /> : null}
+              </>
             ) : null}
             {period ? (
               <AppText variant="caption">

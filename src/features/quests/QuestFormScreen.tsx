@@ -10,6 +10,7 @@ import { Panel } from '@/components/ui/Panel';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { TextField } from '@/components/ui/TextField';
+import { PURPOSE_NAME_MAX } from '@/domain/services/purposeService';
 import { DomainError } from '@/domain/errors';
 import { rewardForDifficulty } from '@/domain/services/rewardService';
 import { recurrenceForType } from '@/domain/services/questService';
@@ -36,6 +37,7 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
   const quests = useQuestStore((state) => state.quests);
   const existing = questId ? (quests.find((quest) => quest.id === questId) ?? null) : null;
   const [title, setTitle] = useState(existing?.title ?? '');
+  const [purpose, setPurpose] = useState(existing?.purpose ?? '');
   const [description, setDescription] = useState(existing?.description ?? '');
   const [questType, setQuestType] = useState<QuestType>(existing?.questType ?? 'side');
   const [difficulty, setDifficulty] = useState<QuestDifficulty>(existing?.difficulty ?? 'normal');
@@ -60,6 +62,7 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
     const draft = {
       title,
       description,
+      purpose,
       category,
       difficulty,
       questType,
@@ -74,7 +77,9 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
       })
       .catch((caught: unknown) => {
         const code = caught instanceof DomainError ? caught.message : 'generic';
-        setError(t(`quests.validation.${code}`, { defaultValue: t('quests.validation.generic') }));
+        const key = ['required', 'tooLong', 'duplicate', 'limit'].includes(code)
+          ? `purpose.validation.${code}` : `quests.validation.${code}`;
+        setError(t(key, { defaultValue: t('quests.validation.generic') }));
       })
       .finally(() => {
         setSaving(false);
@@ -103,6 +108,7 @@ export function QuestFormScreen({ questId }: QuestFormScreenProps) {
       />
       <Panel>
         <TextField error={null} label={t('quests.form.title')} onChangeText={setTitle} value={title} />
+        <TextField label={t('quests.deadline.purpose')} value={purpose} onChangeText={(value) => setPurpose(value.slice(0, PURPOSE_NAME_MAX))} />
         <TextField
           label={t('quests.form.description')}
           multiline

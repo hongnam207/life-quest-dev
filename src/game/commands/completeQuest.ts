@@ -1,3 +1,5 @@
+import { towerProgress } from '@/domain/services/questDeadline';
+import { saveDeadlineSnapshot } from '@/data/repositories/deadlineRepository';
 import { getDatabase } from '@/data/db/client';
 import {
   getCharacterByPlayerId,
@@ -101,6 +103,10 @@ export async function completeQuest(questId: string): Promise<QuestRewardNotice>
       occurrences,
     });
 
+    if (result.completion.deadlineOutcome) {
+      result.completion.towerFloor = towerProgress([...completions, result.completion]).floor;
+    }
+    await saveDeadlineSnapshot(result.completion);
     await savePlayer(result.player);
     await saveCharacter(result.character);
     await saveQuest(result.quest);

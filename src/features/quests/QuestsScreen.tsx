@@ -1,3 +1,4 @@
+import { DeadlineRadar } from '@/features/quests/DeadlineRadar';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -65,6 +66,7 @@ export function QuestsScreen() {
         title={t('quests.title')}
         subtitle={t('quests.subtitle')}
       />
+      <DeadlineRadar screen="quests" />
       <Button
         label={t('quests.create')}
         onPress={() => {

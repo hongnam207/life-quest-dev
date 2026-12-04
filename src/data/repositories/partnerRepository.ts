@@ -1,102 +1,85 @@
+import { z } from 'zod';
 import { requireUserId, supabase, throwIfError } from '@/data/supabase/client';
+import { deleteSetting, getSetting, listSettingsByPrefix, setSetting } from '@/data/repositories/settingsRepository';
 import type { PartnerRequest } from '@/domain/services/partnerService';
+import { createId } from '@/lib/id';
 
-export interface Purpose {
-  id: string;
-  name: string;
-}
-
+export interface Purpose { id: string; name: string }
 export interface MetricRow {
   event: 'deadline_seen' | 'deadline_opened';
   elapsedMs: number;
   cohort: 'control' | 'feature';
 }
 
+const purposePrefix = 'de01:reasons:';
+const questPurposePrefix = 'de01:reason-link:';
+const reminderLogPrefix = 'de01:partner-reminder:';
+const purposeEntry = z.object({ name: z.string(), createdAt: z.string() });
+
+function decode(value: string | null): unknown {
+  try { return value ? JSON.parse(value) : null; } catch { return null; }
+}
+
 export async function listPurposes(): Promise<Purpose[]> {
-  const { data, error } = await supabase
-    .from('purposes')
-    .select('id, name')
-    .order('created_at', { ascending: true });
-  throwIfError(error, 'Could not load purposes.');
-  return (data ?? []) as Purpose[];
+  const rows = [...await listSettingsByPrefix(purposePrefix)].flatMap(([id, value]) => {
+    const parsed = purposeEntry.safeParse(decode(value));
+    return parsed.success ? [{ id, ...parsed.data }] : [];
+  });
+  return rows.sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+    .map(({ id, name }) => ({ id, name }));
 }
 
 export async function insertPurpose(id: string, name: string): Promise<void> {
-  const playerId = await requireUserId();
-  const { error } = await supabase.from('purposes').insert({ id, player_id: playerId, name });
-  throwIfError(error, 'Could not save purpose.');
+  await setSetting(purposePrefix + id, JSON.stringify({ name, createdAt: new Date().toISOString() }));
 }
 
 export async function updatePurpose(id: string, name: string): Promise<void> {
-  const { error } = await supabase.from('purposes').update({ name }).eq('id', id);
-  throwIfError(error, 'Could not save purpose.');
+  const key = purposePrefix + id;
+  const parsed = purposeEntry.safeParse(decode(await getSetting(key)));
+  if (parsed.success) await setSetting(key, JSON.stringify({ ...parsed.data, name }));
 }
 
-/** Linked quests return to "none" (ON DELETE CASCADE). */
 export async function deletePurpose(id: string): Promise<void> {
-  const { error } = await supabase.from('purposes').delete().eq('id', id);
-  throwIfError(error, 'Could not remove purpose.');
+  const links = await listSettingsByPrefix(questPurposePrefix);
+  await deleteSetting(purposePrefix + id);
+  await Promise.all([...links].filter(([, purpose]) => purpose === id)
+    .map(([questId]) => deleteSetting(questPurposePrefix + questId)));
 }
 
-/** Map of questId -> purposeId. */
 export async function listQuestPurposes(): Promise<Record<string, string>> {
-  const { data, error } = await supabase.from('quest_purposes').select('quest_id, purpose_id');
-  throwIfError(error, 'Could not load quest purposes.');
-  return Object.fromEntries((data ?? []).map((row) => [row.quest_id as string, row.purpose_id as string]));
+  return Object.fromEntries(await listSettingsByPrefix(questPurposePrefix));
 }
 
 export async function setQuestPurpose(questId: string, purposeId: string | null): Promise<void> {
-  if (purposeId === null) {
-    const { error } = await supabase.from('quest_purposes').delete().eq('quest_id', questId);
-    throwIfError(error, 'Could not clear quest purpose.');
-    return;
-  }
-  const playerId = await requireUserId();
-  const { error } = await supabase
-    .from('quest_purposes')
-    .upsert({ quest_id: questId, player_id: playerId, purpose_id: purposeId }, { onConflict: 'quest_id' });
-  throwIfError(error, 'Could not save quest purpose.');
+  const key = questPurposePrefix + questId;
+  if (purposeId === null) await deleteSetting(key);
+  else await setSetting(key, purposeId);
 }
 
-export async function getCachedPartnerLine(
-  request: PartnerRequest,
-): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('partner_lines')
-    .select('line')
-    .eq('class_id', request.persona)
-    .eq('situation', request.situation)
-    .eq('language', request.language)
-    .maybeSingle();
-  throwIfError(error, 'Could not load partner line.');
-  return (data?.line as string | undefined) ?? null;
+function cacheKey(request: PartnerRequest) {
+  return 'de01:partner-copy:' + [request.persona, request.situation, request.language].join(':');
 }
 
-export async function saveCachedPartnerLine(request: PartnerRequest, line: string): Promise<void> {
-  const playerId = await requireUserId();
-  const { error } = await supabase.from('partner_lines').upsert(
-    {
-      player_id: playerId,
-      class_id: request.persona,
-      situation: request.situation,
-      language: request.language,
-      line,
-    },
-    { onConflict: 'player_id,class_id,situation,language' },
-  );
-  throwIfError(error, 'Could not cache partner line.');
+export function getCachedPartnerLine(request: PartnerRequest): Promise<string | null> {
+  return getSetting(cacheKey(request));
 }
 
-/** Raw model text, or null on any failure. */
+export function saveCachedPartnerLine(request: PartnerRequest, line: string): Promise<void> {
+  return setSetting(cacheKey(request), line);
+}
+
 export async function requestPartnerLineFromModel(request: PartnerRequest): Promise<string | null> {
+  if (process.env.EXPO_PUBLIC_BTC_PARTNER_FUNCTION !== '1') return null;
   const { data, error } = await supabase.functions.invoke('partner-reminder', { body: request });
-  if (error || typeof (data as { line?: unknown } | null)?.line !== 'string') {
-    return null;
-  }
-  return (data as { line: string }).line;
+  return !error && typeof data?.line === 'string' ? data.line : null;
 }
 
-/** true when the row was new, false when this quest + situation was already reminded. */
+const reminderRecord = z.object({
+  source: z.enum(['ai', 'static']),
+  scheduledFor: z.string().nullable(),
+  openedAt: z.string().optional(),
+});
+
 export async function logReminderOnce(input: {
   questId: string;
   situation: string;
@@ -104,40 +87,26 @@ export async function logReminderOnce(input: {
   scheduledFor: Date | null;
 }): Promise<boolean> {
   const playerId = await requireUserId();
-  const { data, error } = await supabase
-    .from('reminder_log')
-    .upsert(
-      {
-        player_id: playerId,
-        quest_id: input.questId,
-        situation: input.situation,
-        source: input.source,
-        scheduled_for: input.scheduledFor?.toISOString() ?? null,
-      },
-      { onConflict: 'player_id,quest_id,situation', ignoreDuplicates: true },
-    )
-    .select('id');
+  const { error } = await supabase.from('settings').insert({
+    player_id: playerId,
+    key: reminderLogPrefix + input.questId + ':' + input.situation,
+    value: JSON.stringify({ source: input.source, scheduledFor: input.scheduledFor?.toISOString() ?? null }),
+  });
+  if (error?.code === '23505') return false;
   throwIfError(error, 'Could not log reminder.');
-  return (data ?? []).length > 0;
+  return true;
 }
 
 export async function markReminderOpened(questId: string, situation: string): Promise<void> {
-  const { error } = await supabase
-    .from('reminder_log')
-    .update({ opened_at: new Date().toISOString() })
-    .eq('quest_id', questId)
-    .eq('situation', situation)
-    .is('opened_at', null);
-  throwIfError(error, 'Could not update reminder.');
+  const key = reminderLogPrefix + questId + ':' + situation;
+  const parsed = reminderRecord.safeParse(decode(await getSetting(key)));
+  if (parsed.success && !parsed.data.openedAt) {
+    await setSetting(key, JSON.stringify({ ...parsed.data, openedAt: new Date().toISOString() }));
+  }
 }
 
-export async function insertMetric(metric: MetricRow): Promise<void> {
-  const playerId = await requireUserId();
-  const { error } = await supabase.from('deadline_metrics').insert({
-    player_id: playerId,
-    event: metric.event,
-    elapsed_ms: Math.max(0, Math.round(metric.elapsedMs)),
-    cohort: metric.cohort,
-  });
-  throwIfError(error, 'Could not record metric.');
+export function insertMetric(metric: MetricRow): Promise<void> {
+  return setSetting('de01:metrics:' + createId(), JSON.stringify({
+    ...metric, elapsedMs: Math.max(0, Math.round(metric.elapsedMs)), recordedAt: new Date().toISOString(),
+  }));
 }

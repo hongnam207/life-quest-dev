@@ -6,7 +6,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 
 import { AppShell } from '@/components/layout/AppShell';
 import { BootMessage } from '@/components/ui/BootMessage';
+import { QuestNotificationCoordinator } from '@/features/notifications/QuestNotificationCoordinator';
+import { DeadlineWelcome } from '@/features/quests/DeadlineWelcome';
 import { AuthScreen } from '@/features/auth/AuthScreen';
 import { bootstrapGame, resetBootstrap } from '@/game/bootstrap';
 import { initAuthListener, useAuthStore } from '@/stores/authStore';
@@ -42,6 +44,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const authReady = useAuthStore((state) => state.ready);
   const session = useAuthStore((state) => state.session);
+  const needsOnboarding = useSessionStore((state) => state.needsOnboarding);
   const [booted, setBooted] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -177,6 +180,12 @@ export default function RootLayout() {
               <Stack.Screen name="campaign/battle" />
               <Stack.Screen name="character/skills" />
             </Stack>
+            {session && !needsOnboarding ? (
+              <Fragment key={session.user.id}>
+                <DeadlineWelcome playerId={session.user.id} />
+                <QuestNotificationCoordinator account={session.user.id} />
+              </Fragment>
+            ) : null}
           </AppShell>
         </ThemeProvider>
       </SafeAreaProvider>

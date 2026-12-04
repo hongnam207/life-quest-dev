@@ -1,3 +1,4 @@
+import { DeadlineRadar } from '@/features/quests/DeadlineRadar';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -137,6 +138,7 @@ export function HomeScreen() {
         title={t('home.title')}
         subtitle={t('home.subtitle')}
       />
+      <DeadlineRadar screen="home" />
       <ResponsiveColumns
         main={
           <>

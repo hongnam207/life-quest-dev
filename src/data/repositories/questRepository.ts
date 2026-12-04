@@ -1,3 +1,4 @@
+import { getQuestPurpose, listDeadlineSnapshots, listQuestPurposes, readDeadlineSnapshot } from '@/data/repositories/deadlineRepository';
 import { PersistenceError } from '@/data/errors';
 import { requireUserId, supabase, throwIfError } from '@/data/supabase/client';
 import { parseQuest, parseQuestCompletion, parseQuestOccurrence } from '@/domain/schemas';
@@ -51,11 +52,9 @@ interface CompletionRow {
   quest_type: string | null;
   category: string | null;
   period_key: string | null;
-  recorded_due_on: string | null;
-  on_time: boolean | null;
 }
 
-function toQuest(row: QuestRow): Quest {
+function toQuest(row: QuestRow, purpose?: string | null): Quest {
   return parseQuest({
     id: row.id,
     title: row.title,
@@ -68,6 +67,7 @@ function toQuest(row: QuestRow): Quest {
     difficulty: row.difficulty,
     status: row.status,
     parentQuestId: row.parent_quest_id,
+    purpose,
     dueOn: row.due_on,
     recurrence: row.recurrence,
     required: row.is_required,
@@ -100,7 +100,7 @@ function parseBonusLines(value: unknown): unknown {
   return value;
 }
 
-function completionFromRow(row: CompletionRow): QuestCompletion {
+function completionFromRow(row: CompletionRow, snapshot?: string): QuestCompletion {
   return parseQuestCompletion({
     id: row.id,
     questId: row.quest_id,
@@ -115,8 +115,7 @@ function completionFromRow(row: CompletionRow): QuestCompletion {
     recordedQuestType: row.quest_type,
     recordedCategory: row.category,
     recordedPeriodKey: row.period_key,
-    recordedDueOn: row.recorded_due_on,
-    onTime: row.on_time,
+    ...readDeadlineSnapshot(snapshot),
   });
 }
 
@@ -128,7 +127,8 @@ export async function listQuests(): Promise<Quest[]> {
     )
     .order('created_at', { ascending: false });
   throwIfError(error, 'Could not load quests.');
-  return (data ?? []).map((row) => toQuest(row as QuestRow));
+  const purposes = await listQuestPurposes();
+  return (data ?? []).map((row) => toQuest(row as QuestRow, purposes.get(row.id) ?? null));
 }
 
 export async function getQuestById(questId: string): Promise<Quest | null> {
@@ -140,7 +140,7 @@ export async function getQuestById(questId: string): Promise<Quest | null> {
     .eq('id', questId)
     .maybeSingle();
   throwIfError(error, 'Could not load quest.');
-  return data ? toQuest(data as QuestRow) : null;
+  return data ? toQuest(data as QuestRow, await getQuestPurpose(questId)) : null;
 }
 
 export async function countCompletedQuests(): Promise<number> {
@@ -284,11 +284,12 @@ export async function listQuestCompletions(): Promise<QuestCompletion[]> {
   const { data, error } = await supabase
     .from('quest_completions')
     .select(
-      'id, quest_id, player_id, occurrence_id, experience_awarded, gold_awarded, base_experience, bonus_experience, bonus_lines, completed_at, quest_type, category, period_key, recorded_due_on, on_time',
+      'id, quest_id, player_id, occurrence_id, experience_awarded, gold_awarded, base_experience, bonus_experience, bonus_lines, completed_at, quest_type, category, period_key',
     )
     .order('completed_at', { ascending: false });
   throwIfError(error, 'Could not load quest completions.');
-  return (data ?? []).map((row) => completionFromRow(row as CompletionRow));
+  const snapshots = await listDeadlineSnapshots();
+  return (data ?? []).map((row) => completionFromRow(row as CompletionRow, snapshots.get(row.id)));
 }
 
 export async function insertQuestCompletion(completion: QuestCompletion): Promise<void> {
@@ -307,8 +308,6 @@ export async function insertQuestCompletion(completion: QuestCompletion): Promis
     quest_type: completion.recordedQuestType,
     category: completion.recordedCategory,
     period_key: completion.recordedPeriodKey,
-    recorded_due_on: completion.recordedDueOn ?? null,
-    on_time: completion.onTime ?? null,
   });
   throwIfError(error, 'Could not save quest completion.');
 }

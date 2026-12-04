@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +23,10 @@ import {
 } from '@/domain/services/questService';
 import { templateRecommendsClass } from '@/domain/services/systemQuestService';
 import { RewardHistory } from '@/features/quests/RewardHistory';
+import { useFocusEffect } from 'expo-router';
+import { deadlineStatus } from '@/domain/services/questDeadline';
+import { recordDeadlineInteraction } from '@/game/commands/deadlineReminders';
+import { currentOccurrence } from '@/domain/services/questService';
 import { questDescription, questTitle } from '@/features/quests/questText';
 import { usePlayerStore } from '@/stores/playerStore';
 import { archiveQuest } from '@/game/commands/archiveQuest';
@@ -46,6 +50,15 @@ export function QuestDetailScreen() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'archive' | 'delete' | null>(null);
+
+  const playerId = usePlayerStore((state) => state.player?.id);
+  useFocusEffect(useCallback(() => {
+    const now = new Date();
+    if (!playerId || !quest) return;
+    const occurrence = currentOccurrence(quest, occurrences, now);
+    const status = deadlineStatus({ quest, occurrence }, now);
+    if (status === 'soon' || status === 'urgent') recordDeadlineInteraction(playerId);
+  }, [playerId, quest, occurrences]));
 
   if (!quest) {
     return (
@@ -140,6 +153,7 @@ export function QuestDetailScreen() {
           goldLabel: t('common.gold'),
         })}
       </AppText>
+      {quest.purpose ? <AppText variant="caption">{t('quests.deadline.purpose')}: {quest.purpose}</AppText> : null}
       <AppText variant="caption">{quest.dueOn ? t('quests.due', { date: quest.dueOn }) : t('quests.noDue')}</AppText>
       <AppText variant="caption">{t(`quests.recurrence.${quest.recurrence}`)}</AppText>
       {quest.recurrence === 'weekly' && occurrence ? (

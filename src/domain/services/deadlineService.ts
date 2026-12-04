@@ -51,7 +51,8 @@ export function towerFloor(completions: readonly { onTime?: boolean | null }[]):
   return completions.filter((completion) => completion.onTime === true).length;
 }
 
-function modalHour(hours: readonly number[]): number {
+export function suggestedCompletionHour(hours: readonly number[]): number | null {
+  if (hours.length < MIN_HISTORY_FOR_PERSONAL_HOUR) return null;
   const counts = new Map<number, number>();
   for (const hour of hours) {
     counts.set(hour, (counts.get(hour) ?? 0) + 1);
@@ -83,10 +84,7 @@ export function pickReminderTime(
   if (now.getTime() > end) {
     return null;
   }
-  const preferredHour =
-    completionHours.length >= MIN_HISTORY_FOR_PERSONAL_HOUR
-      ? modalHour(completionHours)
-      : DEFAULT_REMINDER_HOUR;
+  const preferredHour = suggestedCompletionHour(completionHours) ?? DEFAULT_REMINDER_HOUR;
   const due = deadlineMoment(dueOn);
   const preferred = new Date(due.getFullYear(), due.getMonth(), due.getDate(), preferredHour, 0, 0, 0);
   const clamped = Math.min(Math.max(preferred.getTime(), start), end);

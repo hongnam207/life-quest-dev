@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Panel } from '@/components/ui/Panel';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { QuestNotificationSetting } from '@/features/notifications/QuestNotificationSetting';
 import { LanguagePicker } from '@/features/settings/LanguagePicker';
 import { useAuthStore } from '@/stores/authStore';
 import { useSessionStore } from '@/stores/sessionStore';
@@ -17,6 +18,7 @@ export default function SettingsRoute() {
   const { t } = useTranslation();
   const router = useRouter();
   const language = useSettingsStore((state) => state.language);
+  const account = useAuthStore((state) => state.user?.id);
   const signOut = useAuthStore((state) => state.signOut);
   const [confirmed, setConfirmed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -38,6 +40,7 @@ export default function SettingsRoute() {
           </AppText>
         ) : null}
       </Panel>
+      {account ? <QuestNotificationSetting key={account} account={account} /> : null}
       <Button
         label={signingOut ? t('auth.working') : t('auth.signOut')}
         tone="secondary"

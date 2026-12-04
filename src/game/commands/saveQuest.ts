@@ -1,3 +1,6 @@
+import { clearLegacyQuestPurpose } from '@/data/repositories/deadlineRepository';
+import { assignPurpose, savePurpose } from '@/game/commands/futureSelf';
+import { useFutureSelfStore } from '@/stores/futureSelfStore';
 import { getDatabase } from '@/data/db/client';
 import {
   countCompletionsForQuest,
@@ -15,6 +18,15 @@ import { createId } from '@/lib/id';
 import { nowIso } from '@/lib/time';
 import { useQuestStore } from '@/stores/questStore';
 
+async function resolvePurposeId(name: string | null | undefined) {
+  if (!name) return null;
+  const normalized = name.trim().replace(/\s+/g, ' ');
+  const existing = useFutureSelfStore.getState().purposes.find(
+    (purpose) => purpose.name.toLowerCase() === normalized.toLowerCase(),
+  );
+  return existing?.id ?? savePurpose(normalized);
+}
+
 export async function createQuestCommand(draft: QuestDraft): Promise<string> {
   const db = await getDatabase();
   const quests = await listQuests();
@@ -25,8 +37,10 @@ export async function createQuestCommand(draft: QuestDraft): Promise<string> {
     quests,
   });
 
+  const purposeId = await resolvePurposeId(quest.purpose);
   await db.withTransactionAsync(async () => {
     await insertQuest(quest);
+    if (purposeId) await assignPurpose(quest.id, purposeId);
   });
   useQuestStore.getState().replaceQuest(quest);
   return quest.id;
@@ -60,8 +74,14 @@ export async function updateQuestCommand(questId: string, draft: QuestDraft): Pr
       }
     : null;
 
+  const purposeChanged = next.purpose !== current.purpose;
+  const purposeId = purposeChanged ? await resolvePurposeId(next.purpose) : null;
   await db.withTransactionAsync(async () => {
     await saveQuest(next);
+    if (purposeChanged) {
+      await assignPurpose(next.id, purposeId);
+      await clearLegacyQuestPurpose(next.id);
+    }
     if (updatedOccurrence) {
       await saveOccurrence(updatedOccurrence);
     }

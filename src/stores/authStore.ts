@@ -2,6 +2,9 @@ import type { Session, User } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
 import { supabase } from '@/data/supabase/client';
+import { setExpoReminderEnabled } from '@/features/notifications/expoReminderPreference';
+import { stopQuestNotificationSchedule } from '@/features/notifications/QuestNotificationCoordinator';
+import { clearDeadlineSession } from '@/game/commands/deadlineReminders';
 import { resetBootstrap } from '@/game/bootstrap';
 
 interface AuthState {
@@ -24,6 +27,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     }),
   markReady: () => set({ ready: true }),
   signOut: async () => {
+    await setExpoReminderEnabled(false).catch(() => undefined);
+    await stopQuestNotificationSchedule().catch(() => undefined);
+    clearDeadlineSession();
     await supabase.auth.signOut();
     resetBootstrap();
     set({ session: null, user: null });

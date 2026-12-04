@@ -22,8 +22,12 @@ export interface PartnerLine {
 }
 
 /** Control accounts get no reminders. */
+export function partnerCohort(userId: string): 'control' | 'feature' {
+  return process.env.EXPO_PUBLIC_DEADLINE_TRIAL === '1' ? experimentCohort(userId) : 'feature';
+}
+
 export async function partnerEnabled(): Promise<boolean> {
-  return experimentCohort(await requireUserId()) === 'feature';
+  return partnerCohort(await requireUserId()) === 'feature';
 }
 
 /**
@@ -82,6 +86,6 @@ export async function openReminder(questId: string, situation: string): Promise<
 /** Fire and forget: a metric must never block the screen. */
 export function recordDeadlineMetric(event: 'deadline_seen' | 'deadline_opened', elapsedMs: number): void {
   void requireUserId()
-    .then((userId) => insertMetric({ event, elapsedMs, cohort: experimentCohort(userId) }))
+    .then((userId) => insertMetric({ event, elapsedMs, cohort: partnerCohort(userId) }))
     .catch(() => undefined);
 }
